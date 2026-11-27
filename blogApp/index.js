@@ -49,6 +49,7 @@ app.post("/auth/signUp",(req,res,next)=>{
 
     
 })
+
 // app.post("/auth/signIn",(req,res,next)=>{
 //     const {email,password} = req.body;
 //     console.log({email,password,})
@@ -71,6 +72,7 @@ app.post("/auth/signUp",(req,res,next)=>{
 //     })
     
 // })
+
 app.post("/auth/signIn",(req,res,next)=>{
     const {email,password} = req.body;
     console.log({email,password,})
@@ -85,6 +87,62 @@ app.post("/auth/signIn",(req,res,next)=>{
         res.send({message:"sign In Successfully",user: data[0]})
     })
     
+})
+
+app.get("/user/:id/profile",(req,res,next)=>{
+    const {id} = req.params;
+    console.log({id})
+    const findUser=`SELECT concat(u_firstName," ",u_middleName," ",u_lastName) as fullName, 
+                    u_email as Email,
+                    u_id as Id,
+                    CONVERT(DATEDIFF(Now(),u_DOB)/365.25,int) as Age  FROM Users WHERE u_id=?`
+    connection.execute(findUser,[id],(error,data)=>{
+        if(error){
+            return res.status(500).json({message:"faild to get this Querey"})
+        }
+        return data.length ? res.send({message:"successfull",data})
+        :res.status(404).json({message:"In-Valid User Information"})
+    })
+    
+})
+
+app.get("/user/search",(req,res,next)=>{
+    const {searchKey} = req.query;
+    // console.log({searchKey})
+    const searchUser=`SELECT * FROM Users WHERE u_firstName like ?`
+    connection.execute(searchUser,[searchKey + "%"],(error,data)=>{
+        if(error){
+            return res.status(500).json({message:"faild to get this Querey"})
+        }
+        return data.length ? res.send({message:"successfull",data})
+        :res.status(404).json({message:"No User Found"})
+    })
+    
+})
+
+app.patch("/user/:id",(req,res,next)=>{
+    const {id}= req.params;
+    const {DOB,firstName}=req.body;
+    const updateQuerey=`UPDATE Users SET u_DOB = ? , u_firstName=? WHERE u_id=?`
+    connection.execute(updateQuerey,[DOB,firstName,id],(error,data)=>{
+        if(error){
+            return res.status(500).json({message:"faild to get this Querey"})
+        }
+        return data.affectedRows ? res.send({message:"user Updated Successfully",data})
+        :res.status(404).json({message:"user Not Found"})
+    })
+})
+app.delete("/user/:id",(req,res,next)=>{
+    const {id}= req.params;
+    const deleteQuerey=`DELETE FROM Users WHERE u_id=?`
+    connection.execute(deleteQuerey,[id],(error,data)=>{
+        if(error){
+            return res.status(500).json({message:"faild to get this Querey"})
+        }
+        
+        return data.affectedRows ? res.send({message:"user Deleted Successfully",data})
+        :res.status(404).json({message:"user Not Found"})
+    })
 })
 
 app.get("/",(req,res,next)=>{
